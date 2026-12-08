@@ -1,23 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
-import type { AttentionAction, AttentionItem } from '../types'
 import { Modal } from './Modal'
 import { CheckIcon } from './icons'
 
 type Phase = 'confirm' | 'running' | 'done'
 
 interface Props {
-  item: AttentionItem
-  action: AttentionAction
+  title: string
+  summary?: string
+  /** The exact payload that would be sent to the owning tool/agent. */
+  payload: unknown
   onClose: () => void
-  /** Called once, when the simulated execution finishes. */
   onSimulated: () => void
 }
 
-export function ConfirmWriteModal({ item, action, onClose, onSimulated }: Props) {
+/**
+ * Generic write confirmation. It is flow-agnostic: the spec supplies the title,
+ * summary and exact payload via its action context.
+ */
+export function ConfirmWriteModal({ title, summary, payload, onClose, onSimulated }: Props) {
   const [phase, setPhase] = useState<Phase>('confirm')
   const timer = useRef<number | undefined>(undefined)
-  const payload = action.confirm_payload ?? {}
-  const payloadText = JSON.stringify(payload, null, 2)
+  const payloadText = JSON.stringify(payload ?? {}, null, 2)
 
   useEffect(() => {
     return () => {
@@ -33,13 +36,10 @@ export function ConfirmWriteModal({ item, action, onClose, onSimulated }: Props)
     }, 850)
   }
 
-  const title = phase === 'done' ? '模拟执行完成' : '确认写操作'
-  const subtitle = item.title
-
   return (
     <Modal
-      title={title}
-      subtitle={subtitle}
+      title={phase === 'done' ? '模拟执行完成' : '确认写操作'}
+      subtitle={title}
       onClose={phase === 'running' ? () => undefined : onClose}
       footer={
         phase === 'confirm' ? (
@@ -69,13 +69,13 @@ export function ConfirmWriteModal({ item, action, onClose, onSimulated }: Props)
           </span>
           <p className="done-title">已在演示模式模拟成功</p>
           <p className="done-note">
-            没有发送任何真实请求。真实模式下，下面的 payload 会交给负责的 bot，由它按自己的权限执行。
+            没有发送任何真实请求。真实模式下，下面的 payload 会交给负责的 agent/tool，由它按自己的权限执行。
           </p>
           <pre className="payload payload-done">{payloadText}</pre>
         </div>
       ) : (
         <>
-          {action.confirm_summary ? <p className="confirm-summary">{action.confirm_summary}</p> : null}
+          {summary ? <p className="confirm-summary">{summary}</p> : null}
 
           <div className="demo-warning" role="note">
             <strong>演示模式</strong>

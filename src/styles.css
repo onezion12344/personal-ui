@@ -1291,6 +1291,206 @@ svg {
   min-width: 0;
 }
 
+/* ---------- Appless flow shell ---------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.brand-sub {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.flow-header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.flow-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.flow-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.flow-input::placeholder {
+  color: var(--muted-2);
+}
+
+.flow-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.flow-submit {
+  flex: 0 0 auto;
+}
+
+.flow-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.flow-chip {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.flow-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.flow-chip[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+.flow-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.flow-static {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+.flow-spec-link {
+  margin: 5px 0 0;
+  font-size: 12px;
+}
+
+.generic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--grid-min, 240px), 1fr));
+  gap: var(--grid-gap, var(--openui-space-m, 12px));
+  align-items: start;
+  min-width: 0;
+}
+
+.primitive-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 10px;
+}
+
+.primitive-chip {
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.spec-note-primitives {
+  margin-bottom: 6px;
+}
+
+.detail-body {
+  white-space: pre-wrap;
+}
+
+/* Keep OpenUI's generic primitives consistent with the shell surface. */
+.openui-root .openui-card {
+  border-radius: 14px;
+}
+
+.openui-root .openui-card-card {
+  padding: var(--openui-space-l);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.openui-root .openui-card-sunk {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+.openui-root .openui-card-clear {
+  background: transparent;
+}
+
+.openui-root .openui-buttons {
+  flex-wrap: wrap;
+}
+
+.openui-root .openui-button-base {
+  border-radius: 10px;
+  font-weight: 650;
+}
+
+.openui-root .openui-table {
+  width: 100%;
+}
+
+.openui-root .openui-bar-chart-container,
+.openui-root .openui-bar-chart-main-container {
+  width: 100%;
+  min-width: 0;
+}
+
 /* ---------- OpenUI spec affordance ---------- */
 
 .openui-badge {

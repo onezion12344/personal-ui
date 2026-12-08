@@ -1,27 +1,98 @@
 # Personal UI
 
-The daily attention surface of **Personal OS**.
+Personal UI is the **Appless** demo of Personal OS: a task input / flow picker, an **OpenUI renderer host**, an action handler and a theme. There are **no fixed screens and no domain components**; the page tree is an OpenUI Lang spec generated per flow, and the flow decides the structure.
 
-Personal UI answers one question: **what needs me today?** It is not another app with fixed screens. The bots that make up Personal OS each publish the things that need the owner's attention; Personal UI merges, ranks and renders them into one page.
+The five-section attention dashboard is **one possible flow output**, not a fixed page. The demo ships three pre-generated flows so GitHub Pages can show genuinely different structures without an LLM or backend.
 
-## The five sections
+## Live demo
 
-1. **要你拍板** — decisions waiting on the owner (Needs you items, pending proposals, blocked work).
-2. **今天与本周** — deadlines, exams, calendar events, time-sensitive commitments.
-3. **要你回** — messages and threads that need a reply.
-4. **卡住了** — failed/stalled workers, PRs, CI, infrastructure or backup alerts.
-5. **钱与身份（受保护）** — renewals, payments, account/identity actions. Read-only reminders and official links; **no generated execute button**.
+**https://onezion12344.github.io/personal-ui/**
 
-## Design rules
+Static PWA on GitHub Pages. Synthetic data only: no account, no A1/Tailscale, no real API calls, no real actions. The header says `Demo data` and the flow note says the specs are **静态预生成** (live will generate them on demand).
 
-- **Read direct**; **write requires confirmation** showing the exact consequence; **identity / payment / limited claims / orders / publishing never get a generated execute button**.
-- Every card shows its **source** and **why it is here** (deadline, who is waiting, impact, reversibility, `last_verified`). No black-box urgency.
-- The domain bot keeps its own judgment and permissions; Personal UI only aggregates, dedupes, ranks and renders. It never receives every private datum in one prompt.
-- Long-text editing, reading/judgment tasks, always-on monitoring, irreversible batch writes and official-portal strong-auth actions do not belong in generated UI.
+Screenshots: [`docs/screenshot-flow-triage.png`](docs/screenshot-flow-triage.png), [`docs/screenshot-flow-triage-board.png`](docs/screenshot-flow-triage-board.png), [`docs/screenshot-flow-approval.png`](docs/screenshot-flow-approval.png), [`docs/screenshot-flow-reply.png`](docs/screenshot-flow-reply.png), [`docs/screenshot-flow-approval-confirm.png`](docs/screenshot-flow-approval-confirm.png), [`docs/screenshot-flow-reply-confirm.png`](docs/screenshot-flow-reply-confirm.png), [`docs/screenshot-flow-spec.png`](docs/screenshot-flow-spec.png), [`docs/screenshot-flow-dark.png`](docs/screenshot-flow-dark.png), [`docs/screenshot-flow-desktop.png`](docs/screenshot-flow-desktop.png).
 
-## `owner_attention` event
+## The three flows
 
-Each bot publishes a structured feed. Proposed schema:
+| Flow | Page structure (chosen by the spec) |
+| --- | --- |
+| **今天要处理什么** | A triage **board**: load chart, five generic `Grid` columns, card lists, tags and per-item buttons. |
+| **审批这个部署** | A **single approval screen**: one card, a verbatim `CodeBlock` diff, an impact `Table`, and Approve / Reject buttons. No board, no form. |
+| **回复 Anna 的邮件** | A **thread + draft/form**: two message cards, then a `Form` with `Input` / `TextArea` fields and Send / Save buttons. |
+
+All three are real OpenUI Lang strings rendered by `@openuidev/react-lang@1.3.0` + `@openuidev/react-ui@0.20.3` (MIT, `thesysdev/openui`). The **查看当前 spec** control opens the exact string being rendered.
+
+## What "Appless" means here
+
+- Zero fixed screens and zero domain components. The registry contains only generic primitives.
+- A flow produces an OpenUI Lang spec; switching flow changes the page tree without touching React.
+- Honest constraint: a renderer cannot have literally zero primitives. "Appless" here means **zero fixed screens/domain components + a minimal generic primitive contract**. Generating and executing arbitrary React/HTML at runtime is a security and consistency risk this demo does not take; that would be a separate owner decision.
+
+## Generic primitive contract
+
+`generic-ui@1` — the prebuilt OpenUI library plus one generic layout primitive (`Grid`):
+
+`Stack`, `Grid`, `Card`, `CardHeader`, `TextContent`, `MarkDownRenderer`, `Tag`, `TagBlock`, `Separator`, `Callout`, `CodeBlock`, `Table`, `Col`, `BarChart`, `Series`, `Image`, `Form`, `FormControl`, `Input`, `TextArea`, `Button`, `Buttons`.
+
+No `AttentionCard`, `Section`, `DecisionBlock`, `ApprovalCard`, `ImpactBadge`, `RiskBadge`, `Diff`, or `ActionButton` in the registry. A Playwright test asserts this.
+
+## Run locally
+
+```sh
+npm ci
+npm run dev        # http://localhost:5173/personal-ui/
+npm run typecheck  # tsc --noEmit
+npm run build      # typecheck + static build to dist/
+npm run preview    # http://localhost:4173/personal-ui/
+npm run test:e2e   # Playwright: 3 flow structures, spec proof, actions, offline
+npm run icons      # regenerate PWA icons (no image dependencies)
+```
+
+## Architecture
+
+```
+src/
+  types.ts                     owner_attention data model (used by the triage flow)
+  data/adapter.ts              loadAttention(); DemoAdapter; LiveAdapter stub
+  data/demo.json               16 synthetic items for the triage flow
+  flows/
+    types.ts                   FlowDefinition + generic action-context types
+    specUtils.ts               OpenUI Lang string/context emitters
+    triageSpec.ts              flow 1 builder: demo.json -> board spec
+    approvalSpec.ts            flow 2: pre-generated single-approval spec
+    replySpec.ts               flow 3: pre-generated thread + form spec
+    index.ts                   FLOWS registry + keyword flow matching
+  openui/genericLibrary.tsx    Grid + generic primitive contract (generic-ui@1)
+  components/
+    FlowPicker.tsx             shell chrome: task input, flow chips, theme, spec link
+    Modal.tsx / SpecModal.tsx  dialog shell + exact-spec viewer
+    ConfirmWriteModal.tsx      generic exact-payload confirmation
+    InfoModal.tsx              generic read/detail modal
+    icons.tsx
+  App.tsx                      shell only: load feed, pick flow, <Renderer>,
+                               onAction sink, theme, modals
+tests/openui.spec.ts           three structures, no domain components, spec-only change
+playwright.config.ts
+vite.config.ts                 base `/personal-ui/`, PWA manifest + service worker
+.github/workflows/deploy.yml   typecheck + build + Playwright + Pages deploy
+```
+
+## How it works
+
+- **Shell only:** the task input / flow chips select a flow; `<Renderer response={spec} library={genericUiLibrary} onAction={...} initialState={...} />` renders it. No item→card JSX mapping.
+- **Flow 1** is generated deterministically from `demo.json` by `buildTriageSpec()`. **Flows 2 and 3** are pre-generated spec builders with synthetic content. All are labelled as static demo specs.
+- **Action context:** buttons use `@ToAssistant(message, { kind, ... })`. The shell's generic `onAction` reads:
+  - `kind: "write"` → exact-payload confirmation modal (`payloadJson`, plus the submitted form state when present);
+  - `kind: "detail"` → generic info modal;
+  - `kind: "remind"` → local toast, no action;
+  - `@OpenUrl(...)` → opens the official/linked page.
+  Protected pages have only official links and reminders — no write or execute button.
+- **Proof the spec drives the page:** the **查看当前 spec** control shows the exact string. `window.__PERSONAL_UI__.renderSpec(next)` re-renders a modified spec; Playwright replaces one phrase in the spec and asserts the DOM changes.
+- **PWA:** manifest, icons, Workbox service worker; the demo is installable and opens offline after the first load (the triage flow's Grid, card list and chart are cached).
+
+## `owner_attention` data (triage flow input)
+
+The triage flow reads the same typed event structure as before:
 
 ```json
 {
@@ -41,87 +112,21 @@ Each bot publishes a structured feed. Proposed schema:
 }
 ```
 
-`actions[].kind`: `read` (direct), `write` (confirm + exact payload), `protected` (display only; open official page). The UI never executes a `write`/`protected` action itself; it sends a typed intent to the owning bot/tool layer.
+This is a data contract for one flow, not a fixed screen. A live agent can read other sources and emit different flows.
 
-## Web first, native later
+## Verification
 
-- The app is a static PWA (React + Vite + TypeScript). It can run at a public URL without the A1 server.
-- **Demo mode**: bundled synthetic fixtures, clearly marked "Demo data"; no personal data, no real actions. This is what can be sent to an audience.
-- **Live mode**: the same app served from A1 behind Tailscale; data from the Personal OS bots; actions gated by the owning bot.
-- A native shell (Capacitor first, then Compose/SwiftUI if needed) comes after the web surface proves useful.
-
-## Live demo (v0)
-
-**https://onezion12344.github.io/personal-ui/**
-
-Static React + Vite PWA on GitHub Pages. The attention surface is rendered by the **OpenUI renderer** (`@openuidev/react-lang@1.3.0` + `@openuidev/react-ui@0.20.3`, MIT, from `thesysdev/openui`) from an **OpenUI Lang spec**, not by hand-written card JSX.
-
-Synthetic demo data only: no account, no A1/Tailscale, no real API calls, no real actions. The header carries a `Demo data` badge and a **查看 spec** control that opens the exact spec string being rendered. `write` actions show the exact payload and then simulate success locally.
-
-Screenshots: [`docs/screenshot-openui-phone-light.png`](docs/screenshot-openui-phone-light.png) (live), [`docs/screenshot-openui-phone-dark.png`](docs/screenshot-openui-phone-dark.png), [`docs/screenshot-openui-spec.png`](docs/screenshot-openui-spec.png), [`docs/screenshot-openui-write-confirm.png`](docs/screenshot-openui-write-confirm.png), [`docs/screenshot-openui-chart-card.png`](docs/screenshot-openui-chart-card.png), [`docs/screenshot-openui-table-card.png`](docs/screenshot-openui-table-card.png). Before the rework: [`docs/screenshot-phone-light.png`](docs/screenshot-phone-light.png).
-
-## Run locally
-
-```sh
-npm ci
-npm run dev        # http://localhost:5173/personal-ui/
-npm run typecheck  # tsc --noEmit
-npm run build      # typecheck + static build to dist/
-npm run preview    # http://localhost:4173/personal-ui/
-npm run test:e2e   # Playwright: OpenUI rendering, spec-only change, actions, offline
-npm run icons      # regenerate PWA icons (no image dependencies)
-```
-
-## Architecture
-
-```
-src/
-  types.ts                  typed owner_attention model (item, action, feed)
-  data/adapter.ts           loadAttention(); DemoAdapter; LiveAdapter stub
-  data/demo.json            16 synthetic fixtures, all five sections
-  spec/buildSpec.ts         deterministic OpenUI Lang builder: feed -> spec string
-  openui/library.tsx        versioned registry layered on openuiLibrary:
-                            Section, AttentionCard, ImpactBadge, RiskBadge,
-                            Diff, DecisionBlock, ActionButton
-  lib/actions.ts            action key + index for onAction dispatch
-  lib/format.ts             zh-CN date/deadline formatting (Asia/Shanghai)
-  components/
-    Header.tsx              chrome: date, count, refresh, badges, spec link
-    Modal.tsx               accessible dialog shell
-    SpecModal.tsx           read-only view of the exact spec being rendered
-    DetailModal.tsx         chrome: detail view for `read` actions
-    ConfirmWriteModal.tsx   chrome: exact payload, then simulated success
-    decisionViews.tsx       shared decision/diff views used by OpenUI components
-    icons.tsx               app icons
-  App.tsx                   shell only: load feed, build spec, <Renderer>,
-                            ThemeProvider, onAction, modals
-tests/openui.spec.ts        proves OpenUI rendering + spec-only DOM change
-playwright.config.ts
-vite.config.ts              base `/personal-ui/`, PWA manifest + service worker
-.github/workflows/deploy.yml  typecheck + build + Playwright + Pages deploy
-```
-
-## How the OpenUI rendering works
-
-- `buildSpec(feed, now)` emits OpenUI Lang: `root = Stack([...])` → five `Section(...)` statements → 16 `AttentionCard(...)` statements, plus `ImpactBadge`, `RiskBadge`, `DecisionBlock`, `Diff`, and `ActionButton` sub-statements. The monthly-report card body uses the built-in `Table`/`Col`; the CI card body uses the built-in `BarChart`/`Series`.
-- `personalUiLibrary = openuiLibrary.extend({ components: { add: [...] } })` registers the Personal UI primitives on top of the prebuilt OpenUI library. `<Renderer response={spec} library={personalUiLibrary} onAction={...} />` renders the whole surface.
-- The React shell has **no card or section JSX**: it loads the feed, builds the spec, provides theme/layout, handles `onAction`, and renders the surrounding chrome (header, spec modal, confirmation/detail modals, footer).
-- **Changing the spec changes the page.** The **查看 spec** control shows the exact string. For automated proof, `window.__PERSONAL_UI__.renderSpec(nextSpec)` re-renders with a modified spec; Playwright replaces one card title in the spec and asserts the DOM changes (see `tests/openui.spec.ts`).
-- `ActionButton` fires a typed `custom` action (`{ actionId, kind }`). The shell resolves `actionId` to the item/action and opens the exact-payload confirmation modal for `write`. `read-link` and `protected-open` are plain anchors; `protected-remind` only stores a local reminder.
-
-**Action rules.** `read` opens a link or an in-app demo detail. `write` opens a confirmation modal that prints the exact `confirm_payload` before simulating the intent; nothing leaves the page. `protected` (money / identity) renders only **打开官方页面** and **设提醒** — there is no execute button.
-
-**Adapter seam.** `loadAttention()` returns an `AttentionFeed`. `DemoAdapter` loads `src/data/demo.json` and re-anchors it to today (whole-day shift for deadlines, exact age for `last_verified`). `LiveAdapter` is an interface-only stub: it throws with a note that live mode requires the A1-hosted Personal OS gateway behind Tailscale.
-
-**PWA.** `vite-plugin-pwa` generates the manifest and Workbox service worker; the demo is installable and opens offline after the first load (precached app shell + entry chunk, including the Table/Chart cards).
+- Playwright: `npm run test:e2e` (8 tests) — three different DOM fingerprints (Grid vs CodeBlock/Table vs Form/Input/TextArea), registry has no domain components, task input routes to a flow, exact spec modal, spec-only DOM change, exact write payloads (including form state), protected-only links/reminders, offline reload.
+- CI runs typecheck + build + Playwright + deploy on every push to `main`.
+- 390×844 horizontal overflow is 0 for every flow; light/dark both render.
 
 ## Deploy
 
-Pushing to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm ci` → `npm run typecheck` → `npm run build` → `npx playwright install --with-deps chromium` → `npm run test:e2e` → configure Pages → upload the `dist` artifact → deploy. Pages is configured with `build_type=workflow`. Vite `base` is `/personal-ui/`.
+Pushing to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm ci` → typecheck → build → `npx playwright install --with-deps chromium` → `npm run test:e2e` → configure Pages → upload `dist` → deploy. Pages uses `build_type=workflow`; Vite `base` is `/personal-ui/`.
 
 ## Status
 
-- v0 scope and product decisions: item 310.
-- OpenUI/Matrix/PWA feasibility spike: item 306. The demo now uses the spike's embeddable renderer (`thesysdev/openui`) directly; the custom component registry is layered on `openuiLibrary`.
-- This repository is the home of the web app. No secrets, tokens or personal data belong here.
-
+- Product definition: Appless — no fixed screens/domain components; flow decides structure.
+- OpenUI/Matrix/PWA spike: item 306; this demo uses `thesysdev/openui` directly.
+- Still demo-only: `LiveAdapter` is an interface stub; the live version will generate specs on demand and route confirmed write intents to the owning agent/tool.
+- No secrets, tokens or personal data in this repository.

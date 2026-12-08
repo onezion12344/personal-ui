@@ -1,46 +1,36 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Renderer } from '@openuidev/react-lang'
-import { ThemeProvider } from '@openuidev/react-ui'
-import type { AttentionAction, AttentionFeed, AttentionItem } from './types'
+import type { ActionEvent } from '@openuidev/react-lang'
+import { ThemeProvider, createTheme } from '@openuidev/react-ui'
+import type { AttentionFeed } from './types'
 import { loadAttention } from './data/adapter'
-import { buildSpec } from './spec/buildSpec'
+import { DEFAULT_FLOW_ID, FLOWS, flowById, matchFlow } from './flows'
+import type { FlowActionContext, FlowId } from './flows/types'
 import {
-  PERSONAL_UI_LIBRARY_VERSION,
-  PersonalUiContext,
-  personalUiLibrary,
-} from './openui/library'
-import { attentionActionKey, buildActionIndex } from './lib/actions'
-import { Header } from './components/Header'
-import { DetailModal } from './components/DetailModal'
+  GENERIC_LIBRARY_VERSION,
+  GENERIC_PRIMITIVES,
+  genericUiLibrary,
+} from './openui/genericLibrary'
+import { FlowPicker } from './components/FlowPicker'
 import { ConfirmWriteModal } from './components/ConfirmWriteModal'
+import { InfoModal } from './components/InfoModal'
 import { SpecModal } from './components/SpecModal'
-import { RefreshIcon } from './components/icons'
 
 type ThemePref = 'light' | 'dark' | 'system'
 
-const DONE_KEY = 'personal-ui-demo-done'
-const REMIND_KEY = 'personal-ui-demo-reminders'
 const THEME_KEY = 'personal-ui-theme'
 
-function readStringSet(key: string): Set<string> {
-  try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return new Set()
-    const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return new Set()
-    return new Set(parsed.filter((value): value is string => typeof value === 'string'))
-  } catch {
-    return new Set()
-  }
-}
+const LIGHT_THEME = createTheme({
+  interactiveAccentDefault: '#4f46e5',
+  interactiveAccentHover: '#4338ca',
+  interactiveAccentPressed: '#3730a3',
+})
 
-function writeStringSet(key: string, value: Set<string>) {
-  try {
-    localStorage.setItem(key, JSON.stringify([...value]))
-  } catch {
-    // Storage can be unavailable (private mode, blocked cookies). Demo state is optional.
-  }
-}
+const DARK_THEME = createTheme({
+  interactiveAccentDefault: '#818cf8',
+  interactiveAccentHover: '#a5b4fc',
+  interactiveAccentPressed: '#c7d2fe',
+})
 
 function readTheme(): ThemePref {
   try {
@@ -52,10 +42,52 @@ function readTheme(): ThemePref {
   return 'system'
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** Form state arrives from OpenUI as { fieldName: { value, componentType } }. */
+function normalizeForm(raw: unknown): Record<string, unknown> | null {
+  if (!isRecord(raw)) return null
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    out[key] = isRecord(value) && 'value' in value ? value.value : value
+  }
+  return out
+}
+
+/** Combine the spec's payload template with the actual submitted form state. */
+function buildPayload(context: FlowActionContext, event: ActionEvent): unknown {
+  let payload: unknown = {}
+  if (context.kind === 'write' && context.payloadJson) {
+    try {
+      payload = JSON.parse(context.payloadJson)
+    } catch {
+      payload = { raw: context.payloadJson }
+    }
+  }
+
+  if (context.kind === 'write' && event.formState) {
+    const formName = context.formName ?? event.formName
+    const raw = formName
+      ? (event.formState as Record<string, unknown>)[formName]
+      : event.formState
+    const form = normalizeForm(raw)
+    if (form && Object.keys(form).length > 0) {
+      payload = { ...(isRecord(payload) ? payload : { value: payload }), form }
+    }
+  }
+
+  return payload
+}
+
 interface VerificationApi {
   getSpec: () => string
   renderSpec: (next: string) => void
   resetSpec: () => void
+  flow: FlowId
+  flows: FlowId[]
+  primitives: string[]
   library: string
   renderer: string
 }
@@ -78,8 +110,9 @@ function LoadingScreen() {
             <span />
           </span>
           <span className="brand-name">Personal UI</span>
+          <span className="brand-sub">Appless</span>
         </div>
-        <p className="loading-text">正在汇集今天的事项…</p>
+        <p className="loading-text">正在准备 demo flows…</p>
         <div className="skeleton-stack" aria-hidden>
           <div className="skeleton skeleton-header" />
           <div className="skeleton skeleton-card" />
@@ -96,14 +129,21 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [now, setNow] = useState(() => new Date())
-  const [detail, setDetail] = useState<AttentionItem | null>(null)
-  const [confirm, setConfirm] = useState<{ item: AttentionItem; action: AttentionAction } | null>(null)
-  const [specOpen, setSpecOpen] = useState(false)
+
+  const [flowId, setFlowId] = useState<FlowId>(DEFAULT_FLOW_ID)
+  const [task, setTask] = useState(FLOWS[0].exampleTask)
   const [specOverride, setSpecOverride] = useState<string | null>(null)
+  const [specOpen, setSpecOpen] = useState(false)
   const [renderErrors, setRenderErrors] = useState<string[]>([])
+
+  const [detail, setDetail] = useState<{ title: string; body: string } | null>(null)
+  const [confirm, setConfirm] = useState<{
+    title: string
+    summary?: string
+    payload: unknown
+  } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  const [done, setDone] = useState<Set<string>>(() => readStringSet(DONE_KEY))
-  const [reminded, setReminded] = useState<Set<string>>(() => readStringSet(REMIND_KEY))
+
   const [themePref, setThemePref] = useState<ThemePref>(readTheme)
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches,
@@ -117,28 +157,23 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 2800)
   }, [])
 
-  const refresh = useCallback(
-    async (announce = false) => {
-      setLoading(true)
-      setError(null)
-      try {
-        const next = await loadAttention()
-        setFeed(next)
-        setNow(new Date())
-        setSpecOverride(null)
-        if (announce) showToast('已刷新 · 仍为演示数据')
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : '无法加载注意力列表')
-      } finally {
-        setLoading(false)
-      }
-    },
-    [showToast],
-  )
+  const loadFeed = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const next = await loadAttention()
+      setFeed(next)
+      setNow(new Date())
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '无法加载 demo 数据')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
-    void refresh()
-  }, [refresh])
+    void loadFeed()
+  }, [loadFeed])
 
   useEffect(() => {
     return () => {
@@ -166,93 +201,93 @@ export default function App() {
     }
   }, [themePref])
 
-  /** The OpenUI Lang spec built deterministically from the attention feed. */
-  const generatedSpec = useMemo(() => (feed ? buildSpec(feed, now) : ''), [feed, now])
+  const flow = flowById(flowId)
+
+  const generatedSpec = useMemo(
+    () => (feed ? flow.buildSpec({ feed, now }) : ''),
+    [flow, feed, now],
+  )
   const renderedSpec = specOverride ?? generatedSpec
 
-  const actionIndex = useMemo(() => buildActionIndex(feed), [feed])
+  const selectFlow = useCallback((id: FlowId) => {
+    const next = flowById(id)
+    setFlowId(id)
+    setTask(next.exampleTask)
+    setSpecOverride(null)
+    setDetail(null)
+    setConfirm(null)
+  }, [])
 
-  // Verification hook: a spec-only change must re-render the page.
+  const submitTask = useCallback(() => {
+    const value = task.trim()
+    if (!value) {
+      showToast('先描述一件要处理的事')
+      return
+    }
+    const matched = matchFlow(value)
+    if (matched) {
+      selectFlow(matched.id)
+      showToast(`已切换到：${matched.label}`)
+      return
+    }
+    showToast('静态 demo 只有三个预生成 flow；live 版会按需生成 spec')
+  }, [task, selectFlow, showToast])
+
+  /** The generic action sink: every flow's buttons land here. */
+  const handleAction = useCallback(
+    (event: ActionEvent) => {
+      if (event.type === 'open_url' && typeof event.params.url === 'string') {
+        window.open(event.params.url, '_blank', 'noopener,noreferrer')
+        return
+      }
+
+      const context = event.params.context
+      if (!isRecord(context) || typeof context.kind !== 'string') return
+
+      if (context.kind === 'write') {
+        setConfirm({
+          title: typeof context.title === 'string' ? context.title : '写操作',
+          summary: typeof context.summary === 'string' ? context.summary : undefined,
+          payload: buildPayload(context as unknown as FlowActionContext, event),
+        })
+        return
+      }
+
+      if (context.kind === 'detail') {
+        setDetail({
+          title: typeof context.title === 'string' ? context.title : '详情',
+          body: typeof context.body === 'string' ? context.body : '',
+        })
+        return
+      }
+
+      if (context.kind === 'remind') {
+        showToast(`已设提醒（演示）：${typeof context.title === 'string' ? context.title : ''}`)
+        return
+      }
+
+      if (context.kind === 'protected-open' && typeof context.url === 'string') {
+        window.open(context.url, '_blank', 'noopener,noreferrer')
+      }
+    },
+    [showToast],
+  )
+
   useEffect(() => {
     window.__PERSONAL_UI__ = {
       getSpec: () => renderedSpec,
       renderSpec: (next: string) => setSpecOverride(next),
       resetSpec: () => setSpecOverride(null),
-      library: PERSONAL_UI_LIBRARY_VERSION,
+      flow: flow.id,
+      flows: FLOWS.map((definition) => definition.id),
+      primitives: [...GENERIC_PRIMITIVES],
+      library: GENERIC_LIBRARY_VERSION,
       renderer: '@openuidev/react-lang@1.3.0',
     }
     return () => {
       delete window.__PERSONAL_UI__
     }
-  }, [renderedSpec])
-
-  const handleRead = useCallback((item: AttentionItem, action: AttentionAction) => {
-    if (action.href) {
-      window.open(action.href, '_blank', 'noopener,noreferrer')
-      return
-    }
-    setDetail(item)
-  }, [])
-
-  const handleWrite = useCallback((item: AttentionItem, action: AttentionAction) => {
-    setDetail(null)
-    setConfirm({ item, action })
-  }, [])
-
-  const handleRemind = useCallback(
-    (actionId: string) => {
-      setReminded((previous) => {
-        const next = new Set(previous)
-        next.add(actionId)
-        writeStringSet(REMIND_KEY, next)
-        return next
-      })
-      showToast('已设提醒（演示，仅保存在本机）')
-    },
-    [showToast],
-  )
-
-  const markSimulated = useCallback(
-    (item: AttentionItem, action: AttentionAction) => {
-      const key = attentionActionKey(item.id, action.id)
-      setDone((previous) => {
-        const next = new Set(previous)
-        next.add(key)
-        writeStringSet(DONE_KEY, next)
-        return next
-      })
-      showToast('已模拟执行 · 未发送任何真实请求')
-    },
-    [showToast],
-  )
-
-  /** Every clickable card action is an OpenUI ActionButton; this is its sink. */
-  const handleOpenUIAction = useCallback(
-    (event: { type: string; params: Record<string, unknown> }) => {
-      const params = event.params as { actionId?: string; kind?: string }
-      const actionId = typeof params.actionId === 'string' ? params.actionId : null
-      if (!actionId) return
-
-      if (params.kind === 'protected-remind') {
-        handleRemind(actionId)
-        return
-      }
-
-      const entry = actionIndex.get(actionId)
-      if (!entry) return
-
-      if (params.kind === 'write' || entry.action.kind === 'write') {
-        setDetail(null)
-        setConfirm({ item: entry.item, action: entry.action })
-        return
-      }
-
-      if (entry.action.kind === 'read') {
-        setDetail(entry.item)
-      }
-    },
-    [actionIndex, handleRemind],
-  )
+  }, [renderedSpec, flow.id])
 
   if (!feed && loading) return <LoadingScreen />
 
@@ -263,13 +298,11 @@ export default function App() {
         <div className="error-wrap" role="alert">
           <h1>加载失败</h1>
           <p>{error}</p>
-          <button type="button" className="btn btn-primary" onClick={() => void refresh()}>
-            <RefreshIcon />
+          <button type="button" className="btn btn-primary" onClick={() => void loadFeed()}>
             重试
           </button>
           <p className="error-hint">
-            提示：v0 只有演示数据可用。若设置了 <code>VITE_ATTENTION_MODE=live</code>，需要 A1 上的
-            Personal OS 网关，公开演示不包含它。
+            静态 demo 只提供预生成的 flow；live 版会由 agent 生成 spec。
           </p>
         </div>
       </div>
@@ -278,34 +311,38 @@ export default function App() {
 
   if (!feed) return <LoadingScreen />
 
-  const activeFeed = feed
-  const contextValue = { done, reminded }
-
   return (
-    <ThemeProvider mode={isDark ? 'dark' : 'light'}>
+    <ThemeProvider
+      mode={isDark ? 'dark' : 'light'}
+      lightTheme={LIGHT_THEME}
+      darkTheme={DARK_THEME}
+    >
       <div className="app">
         <div className="app-bg" aria-hidden />
-        <a className="skip-link" href="#attention">
-          跳到注意力列表
+        <a className="skip-link" href="#flow-output">
+          跳到 flow 输出
         </a>
 
-        <Header
-          feed={activeFeed}
-          now={now}
-          loading={loading}
+        <FlowPicker
+          flows={FLOWS}
+          current={flow}
+          task={task}
           isDark={isDark}
-          onRefresh={() => void refresh(true)}
+          onTaskChange={setTask}
+          onSubmit={submitTask}
+          onSelect={selectFlow}
           onToggleTheme={() => setThemePref(isDark ? 'light' : 'dark')}
           onOpenSpec={() => setSpecOpen(true)}
         />
 
-        <main className="main" id="attention">
+        <main className="main" id="flow-output">
           <div
             className="openui-root"
             data-testid="openui-renderer"
             data-openui-renderer="1"
-            data-openui-library={PERSONAL_UI_LIBRARY_VERSION}
+            data-openui-library={GENERIC_LIBRARY_VERSION}
             data-openui-errors={renderErrors.length}
+            data-flow={flow.id}
           >
             {renderErrors.length > 0 ? (
               <div className="render-error" role="alert">
@@ -313,26 +350,28 @@ export default function App() {
                 <span>{renderErrors.slice(0, 3).join(' · ')}</span>
               </div>
             ) : null}
-            <PersonalUiContext.Provider value={contextValue}>
-              <Renderer
-                response={renderedSpec}
-                library={personalUiLibrary}
-                isStreaming={false}
-                onAction={handleOpenUIAction}
-                onError={(errors) =>
-                  setRenderErrors(errors.map((error) => error.message ?? String(error)))
-                }
-              />
-            </PersonalUiContext.Provider>
+
+            <Renderer
+              key={flow.id}
+              response={renderedSpec}
+              library={genericUiLibrary}
+              isStreaming={false}
+              onAction={handleAction}
+              initialState={flow.initialState}
+              onError={(errors) =>
+                setRenderErrors(errors.map((error) => error.message ?? String(error)))
+              }
+            />
           </div>
         </main>
 
         <footer className="app-footer">
           <p>
-            <strong>演示模式</strong> · 全部为合成数据，不含真实姓名、邮箱、令牌或事项，也不会执行任何真实操作。
+            <strong>Appless demo</strong> · 只有 generic primitives；页面结构由当前 flow 的 OpenUI
+            spec 生成。
           </p>
           <p>
-            页面由 <strong>OpenUI</strong> 渲染 · {PERSONAL_UI_LIBRARY_VERSION} ·{' '}
+            静态预生成 spec · 无后端 / 无真实操作 ·{' '}
             <button type="button" className="footer-link" onClick={() => setSpecOpen(true)}>
               查看 spec
             </button>
@@ -340,28 +379,26 @@ export default function App() {
         </footer>
 
         {detail ? (
-          <DetailModal
-            item={detail}
-            now={now}
-            done={done}
-            reminded={reminded}
-            onClose={() => setDetail(null)}
-            onRead={handleRead}
-            onWrite={handleWrite}
-            onRemind={handleRemind}
-          />
+          <InfoModal title={detail.title} body={detail.body} onClose={() => setDetail(null)} />
         ) : null}
 
         {confirm ? (
           <ConfirmWriteModal
-            item={confirm.item}
-            action={confirm.action}
+            title={confirm.title}
+            summary={confirm.summary}
+            payload={confirm.payload}
             onClose={() => setConfirm(null)}
-            onSimulated={() => markSimulated(confirm.item, confirm.action)}
+            onSimulated={() => showToast('已模拟执行 · 未发送任何真实请求')}
           />
         ) : null}
 
-        {specOpen ? <SpecModal spec={renderedSpec} onClose={() => setSpecOpen(false)} /> : null}
+        {specOpen ? (
+          <SpecModal
+            spec={renderedSpec}
+            flowLabel={flow.label}
+            onClose={() => setSpecOpen(false)}
+          />
+        ) : null}
 
         {toast ? (
           <div className="toast" role="status">
