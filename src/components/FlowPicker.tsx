@@ -1,3 +1,4 @@
+import type { FeedMode } from '../types'
 import type { FlowDefinition } from '../flows/types'
 import { MoonIcon, SunIcon } from './icons'
 
@@ -5,6 +6,7 @@ interface Props {
   flows: FlowDefinition[]
   current: FlowDefinition
   task: string
+  mode: FeedMode
   isDark: boolean
   onTaskChange: (value: string) => void
   onSubmit: () => void
@@ -22,6 +24,7 @@ export function FlowPicker({
   flows,
   current,
   task,
+  mode,
   isDark,
   onTaskChange,
   onSubmit,
@@ -43,10 +46,17 @@ export function FlowPicker({
         </div>
 
         <div className="header-controls">
-          <span className="demo-badge" title="演示数据，不含任何真实信息">
-            <span className="demo-dot" aria-hidden />
-            Demo data
-          </span>
+          {mode === 'live' ? (
+            <span className="live-badge" title="来自 A1 gateway 的只读实时数据">
+              <span className="live-dot" aria-hidden />
+              Live · 只读
+            </span>
+          ) : (
+            <span className="demo-badge" title="演示数据，不含任何真实信息">
+              <span className="demo-dot" aria-hidden />
+              Demo data
+            </span>
+          )}
           <button
             type="button"
             className="icon-btn"
@@ -83,7 +93,7 @@ export function FlowPicker({
         </button>
       </form>
 
-      <div className="flow-chips" role="group" aria-label="Demo flows">
+      <div className="flow-chips" role="group" aria-label="Flows">
         {flows.map((flow) => (
           <button
             key={flow.id}
@@ -100,7 +110,11 @@ export function FlowPicker({
 
       <p className="flow-note">
         <strong>{current.label}</strong> · {current.description}
-        <span className="flow-static">静态预生成 spec · live 版由 agent 生成</span>
+        <span className="flow-static">
+          {mode === 'live'
+            ? '实时数据 · 只读 · 不执行写操作'
+            : '静态预生成 spec · live 版由 agent 生成'}
+        </span>
       </p>
       <p className="flow-spec-link">
         <span className="openui-badge" title="由 @openuidev/react-lang Renderer 渲染">

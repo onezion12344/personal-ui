@@ -12,6 +12,22 @@ Static PWA on GitHub Pages. Synthetic data only: no account, no A1/Tailscale, no
 
 Screenshots: [`docs/screenshot-flow-triage.png`](docs/screenshot-flow-triage.png), [`docs/screenshot-flow-triage-board.png`](docs/screenshot-flow-triage-board.png), [`docs/screenshot-flow-approval.png`](docs/screenshot-flow-approval.png), [`docs/screenshot-flow-reply.png`](docs/screenshot-flow-reply.png), [`docs/screenshot-flow-approval-confirm.png`](docs/screenshot-flow-approval-confirm.png), [`docs/screenshot-flow-reply-confirm.png`](docs/screenshot-flow-reply-confirm.png), [`docs/screenshot-flow-spec.png`](docs/screenshot-flow-spec.png), [`docs/screenshot-flow-dark.png`](docs/screenshot-flow-dark.png), [`docs/screenshot-flow-desktop.png`](docs/screenshot-flow-desktop.png).
 
+## Live (Tailnet, read-only)
+
+The same source also builds a live variant (`VITE_ATTENTION_MODE=live`) that
+renders real **Engineering** Orca items and worker/CI status from an A1-hosted,
+Tailnet-only gateway:
+
+- **http://100.71.21.59:8092/personal-ui/** (Tailscale only; asks for the
+  gateway token once per browser)
+- `GET /api/attention` → the app's `owner_attention` contract; bearer token,
+  read-only, no write path, CORS limited to the live origin
+- Gateway, mapping, audited Orca commands and rollback: [`gateway/README.md`](gateway/README.md)
+- Built by `.github/workflows/live.yml` (artifact, no deploy); the public Pages
+  workflow still builds the demo-only bundle and never calls the gateway.
+- v1 limitation: Engineering-only; no calendar/mail yet; not all Orca items
+  have deadlines, so the `today` column says so instead of inventing one.
+
 ## The three flows
 
 | Flow | Page structure (chosen by the spec) |
@@ -128,5 +144,5 @@ Pushing to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy
 
 - Product definition: Appless — no fixed screens/domain components; flow decides structure.
 - OpenUI/Matrix/PWA spike: item 306; this demo uses `thesysdev/openui` directly.
-- Still demo-only: `LiveAdapter` is an interface stub; the live version will generate specs on demand and route confirmed write intents to the owning agent/tool.
-- No secrets, tokens or personal data in this repository.
+- `LiveAdapter` now reads the A1 gateway (`gateway/`), but only in the live build; the public demo still uses synthetic data.
+- Still demo-only on GitHub Pages; write routing back to owning bots is the next item.
