@@ -56,7 +56,7 @@ Each bot publishes a structured feed. Proposed schema:
 
 Static React + Vite PWA on GitHub Pages. Synthetic demo data only: no account, no A1/Tailscale, no real API calls, no real actions. The header carries a `Demo data` badge; `write` actions show the exact payload and then simulate success locally.
 
-Screenshots: [`docs/screenshot-phone-light.png`](docs/screenshot-phone-light.png), [`docs/screenshot-phone-dark.png`](docs/screenshot-phone-dark.png), [`docs/screenshot-approval-card.png`](docs/screenshot-approval-card.png), [`docs/screenshot-write-confirm.png`](docs/screenshot-write-confirm.png), [`docs/screenshot-approval-reject.png`](docs/screenshot-approval-reject.png), [`docs/screenshot-protected.png`](docs/screenshot-protected.png).
+Screenshots: [`docs/screenshot-live-phone.png`](docs/screenshot-live-phone.png) (live Pages), [`docs/screenshot-phone-light.png`](docs/screenshot-phone-light.png), [`docs/screenshot-phone-dark.png`](docs/screenshot-phone-dark.png), [`docs/screenshot-approval-card.png`](docs/screenshot-approval-card.png), [`docs/screenshot-write-confirm.png`](docs/screenshot-write-confirm.png), [`docs/screenshot-approval-reject.png`](docs/screenshot-approval-reject.png), [`docs/screenshot-protected.png`](docs/screenshot-protected.png).
 
 ## Run locally
 
