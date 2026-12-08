@@ -9,9 +9,18 @@ interface Props {
   isDark: boolean
   onRefresh: () => void
   onToggleTheme: () => void
+  onOpenSpec: () => void
 }
 
-export function Header({ feed, now, loading, isDark, onRefresh, onToggleTheme }: Props) {
+export function Header({
+  feed,
+  now,
+  loading,
+  isDark,
+  onRefresh,
+  onToggleTheme,
+  onOpenSpec,
+}: Props) {
   const count = feed.items.length
   const protectedCount = feed.items.filter((item) => item.section === 'protected').length
 
@@ -63,6 +72,13 @@ export function Header({ feed, now, loading, isDark, onRefresh, onToggleTheme }:
       <p className="header-sub">
         Personal OS 每日注意力面板 · 更新于 {formatRelative(feed.generated_at, now)}
         {protectedCount > 0 ? ` · 其中 ${protectedCount} 件受保护` : ''}
+        {' · '}
+        <span className="openui-badge" title="由 @openuidev/react-lang Renderer 渲染">
+          OpenUI
+        </span>{' '}
+        <button type="button" className="spec-link" onClick={onOpenSpec}>
+          查看 spec
+        </button>
       </p>
     </header>
   )

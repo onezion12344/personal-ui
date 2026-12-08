@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import type { SectionId } from './types'
-import { ACTION_COMPONENTS } from './components/actions'
 import type { IconProps } from './components/icons'
 
 export interface SectionMeta {
@@ -98,6 +97,3 @@ export const SECTION_META: Record<SectionId, SectionMeta> = {
 }
 
 export const SECTION_ORDER: SectionId[] = ['decide', 'today', 'reply', 'stuck', 'protected']
-
-/** Action registry re-export, so one module is the renderer map. */
-export { ACTION_COMPONENTS }

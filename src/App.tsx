@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { AttentionAction, AttentionFeed, AttentionItem, SectionId } from './types'
+import { Renderer } from '@openuidev/react-lang'
+import { ThemeProvider } from '@openuidev/react-ui'
+import type { AttentionAction, AttentionFeed, AttentionItem } from './types'
 import { loadAttention } from './data/adapter'
-import { SECTION_ORDER } from './registry'
+import { buildSpec } from './spec/buildSpec'
+import {
+  PERSONAL_UI_LIBRARY_VERSION,
+  PersonalUiContext,
+  personalUiLibrary,
+} from './openui/library'
+import { attentionActionKey, buildActionIndex } from './lib/actions'
 import { Header } from './components/Header'
-import { SectionBlock } from './components/SectionBlock'
 import { DetailModal } from './components/DetailModal'
 import { ConfirmWriteModal } from './components/ConfirmWriteModal'
-import { actionKey } from './components/AttentionCard'
+import { SpecModal } from './components/SpecModal'
 import { RefreshIcon } from './components/icons'
 
 type ThemePref = 'light' | 'dark' | 'system'
@@ -45,6 +52,20 @@ function readTheme(): ThemePref {
   return 'system'
 }
 
+interface VerificationApi {
+  getSpec: () => string
+  renderSpec: (next: string) => void
+  resetSpec: () => void
+  library: string
+  renderer: string
+}
+
+declare global {
+  interface Window {
+    __PERSONAL_UI__?: VerificationApi
+  }
+}
+
 function LoadingScreen() {
   return (
     <div className="app">
@@ -77,6 +98,9 @@ export default function App() {
   const [now, setNow] = useState(() => new Date())
   const [detail, setDetail] = useState<AttentionItem | null>(null)
   const [confirm, setConfirm] = useState<{ item: AttentionItem; action: AttentionAction } | null>(null)
+  const [specOpen, setSpecOpen] = useState(false)
+  const [specOverride, setSpecOverride] = useState<string | null>(null)
+  const [renderErrors, setRenderErrors] = useState<string[]>([])
   const [toast, setToast] = useState<string | null>(null)
   const [done, setDone] = useState<Set<string>>(() => readStringSet(DONE_KEY))
   const [reminded, setReminded] = useState<Set<string>>(() => readStringSet(REMIND_KEY))
@@ -101,6 +125,7 @@ export default function App() {
         const next = await loadAttention()
         setFeed(next)
         setNow(new Date())
+        setSpecOverride(null)
         if (announce) showToast('已刷新 · 仍为演示数据')
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : '无法加载注意力列表')
@@ -114,12 +139,6 @@ export default function App() {
   useEffect(() => {
     void refresh()
   }, [refresh])
-
-  // Keep relative times fresh without refetching.
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 60_000)
-    return () => window.clearInterval(timer)
-  }, [])
 
   useEffect(() => {
     return () => {
@@ -147,12 +166,25 @@ export default function App() {
     }
   }, [themePref])
 
-  const itemsBySection = useMemo(() => {
-    const map = new Map<SectionId, AttentionItem[]>()
-    for (const section of SECTION_ORDER) map.set(section, [])
-    for (const item of feed?.items ?? []) map.get(item.section)?.push(item)
-    return map
-  }, [feed])
+  /** The OpenUI Lang spec built deterministically from the attention feed. */
+  const generatedSpec = useMemo(() => (feed ? buildSpec(feed, now) : ''), [feed, now])
+  const renderedSpec = specOverride ?? generatedSpec
+
+  const actionIndex = useMemo(() => buildActionIndex(feed), [feed])
+
+  // Verification hook: a spec-only change must re-render the page.
+  useEffect(() => {
+    window.__PERSONAL_UI__ = {
+      getSpec: () => renderedSpec,
+      renderSpec: (next: string) => setSpecOverride(next),
+      resetSpec: () => setSpecOverride(null),
+      library: PERSONAL_UI_LIBRARY_VERSION,
+      renderer: '@openuidev/react-lang@1.3.0',
+    }
+    return () => {
+      delete window.__PERSONAL_UI__
+    }
+  }, [renderedSpec])
 
   const handleRead = useCallback((item: AttentionItem, action: AttentionAction) => {
     if (action.href) {
@@ -168,11 +200,10 @@ export default function App() {
   }, [])
 
   const handleRemind = useCallback(
-    (item: AttentionItem, action: AttentionAction) => {
-      const key = actionKey(item, action)
+    (actionId: string) => {
       setReminded((previous) => {
         const next = new Set(previous)
-        next.add(key)
+        next.add(actionId)
         writeStringSet(REMIND_KEY, next)
         return next
       })
@@ -183,7 +214,7 @@ export default function App() {
 
   const markSimulated = useCallback(
     (item: AttentionItem, action: AttentionAction) => {
-      const key = actionKey(item, action)
+      const key = attentionActionKey(item.id, action.id)
       setDone((previous) => {
         const next = new Set(previous)
         next.add(key)
@@ -193,6 +224,34 @@ export default function App() {
       showToast('已模拟执行 · 未发送任何真实请求')
     },
     [showToast],
+  )
+
+  /** Every clickable card action is an OpenUI ActionButton; this is its sink. */
+  const handleOpenUIAction = useCallback(
+    (event: { type: string; params: Record<string, unknown> }) => {
+      const params = event.params as { actionId?: string; kind?: string }
+      const actionId = typeof params.actionId === 'string' ? params.actionId : null
+      if (!actionId) return
+
+      if (params.kind === 'protected-remind') {
+        handleRemind(actionId)
+        return
+      }
+
+      const entry = actionIndex.get(actionId)
+      if (!entry) return
+
+      if (params.kind === 'write' || entry.action.kind === 'write') {
+        setDetail(null)
+        setConfirm({ item: entry.item, action: entry.action })
+        return
+      }
+
+      if (entry.action.kind === 'read') {
+        setDetail(entry.item)
+      }
+    },
+    [actionIndex, handleRemind],
   )
 
   if (!feed && loading) return <LoadingScreen />
@@ -220,73 +279,96 @@ export default function App() {
   if (!feed) return <LoadingScreen />
 
   const activeFeed = feed
+  const contextValue = { done, reminded }
 
   return (
-    <div className="app">
-      <div className="app-bg" aria-hidden />
-      <a className="skip-link" href="#attention">
-        跳到注意力列表
-      </a>
+    <ThemeProvider mode={isDark ? 'dark' : 'light'}>
+      <div className="app">
+        <div className="app-bg" aria-hidden />
+        <a className="skip-link" href="#attention">
+          跳到注意力列表
+        </a>
 
-      <Header
-        feed={activeFeed}
-        now={now}
-        loading={loading}
-        isDark={isDark}
-        onRefresh={() => void refresh(true)}
-        onToggleTheme={() => setThemePref(isDark ? 'light' : 'dark')}
-      />
+        <Header
+          feed={activeFeed}
+          now={now}
+          loading={loading}
+          isDark={isDark}
+          onRefresh={() => void refresh(true)}
+          onToggleTheme={() => setThemePref(isDark ? 'light' : 'dark')}
+          onOpenSpec={() => setSpecOpen(true)}
+        />
 
-      <main className="main" id="attention">
-        {SECTION_ORDER.map((section) => (
-          <SectionBlock
-            key={section}
-            section={section}
-            items={itemsBySection.get(section) ?? []}
+        <main className="main" id="attention">
+          <div
+            className="openui-root"
+            data-testid="openui-renderer"
+            data-openui-renderer="1"
+            data-openui-library={PERSONAL_UI_LIBRARY_VERSION}
+            data-openui-errors={renderErrors.length}
+          >
+            {renderErrors.length > 0 ? (
+              <div className="render-error" role="alert">
+                <strong>OpenUI spec 渲染告警</strong>
+                <span>{renderErrors.slice(0, 3).join(' · ')}</span>
+              </div>
+            ) : null}
+            <PersonalUiContext.Provider value={contextValue}>
+              <Renderer
+                response={renderedSpec}
+                library={personalUiLibrary}
+                isStreaming={false}
+                onAction={handleOpenUIAction}
+                onError={(errors) =>
+                  setRenderErrors(errors.map((error) => error.message ?? String(error)))
+                }
+              />
+            </PersonalUiContext.Provider>
+          </div>
+        </main>
+
+        <footer className="app-footer">
+          <p>
+            <strong>演示模式</strong> · 全部为合成数据，不含真实姓名、邮箱、令牌或事项，也不会执行任何真实操作。
+          </p>
+          <p>
+            页面由 <strong>OpenUI</strong> 渲染 · {PERSONAL_UI_LIBRARY_VERSION} ·{' '}
+            <button type="button" className="footer-link" onClick={() => setSpecOpen(true)}>
+              查看 spec
+            </button>
+          </p>
+        </footer>
+
+        {detail ? (
+          <DetailModal
+            item={detail}
             now={now}
             done={done}
             reminded={reminded}
+            onClose={() => setDetail(null)}
             onRead={handleRead}
             onWrite={handleWrite}
             onRemind={handleRemind}
           />
-        ))}
-      </main>
+        ) : null}
 
-      <footer className="app-footer">
-        <p>
-          <strong>演示模式</strong> · 全部为合成数据，不含真实姓名、邮箱、令牌或事项，也不会执行任何真实操作。
-        </p>
-        <p>Personal UI v0 · 读直接打开，写先展示完整 payload，钱与身份只给官方入口。</p>
-      </footer>
+        {confirm ? (
+          <ConfirmWriteModal
+            item={confirm.item}
+            action={confirm.action}
+            onClose={() => setConfirm(null)}
+            onSimulated={() => markSimulated(confirm.item, confirm.action)}
+          />
+        ) : null}
 
-      {detail ? (
-        <DetailModal
-          item={detail}
-          now={now}
-          done={done}
-          reminded={reminded}
-          onClose={() => setDetail(null)}
-          onRead={handleRead}
-          onWrite={handleWrite}
-          onRemind={handleRemind}
-        />
-      ) : null}
+        {specOpen ? <SpecModal spec={renderedSpec} onClose={() => setSpecOpen(false)} /> : null}
 
-      {confirm ? (
-        <ConfirmWriteModal
-          item={confirm.item}
-          action={confirm.action}
-          onClose={() => setConfirm(null)}
-          onSimulated={() => markSimulated(confirm.item, confirm.action)}
-        />
-      ) : null}
-
-      {toast ? (
-        <div className="toast" role="status">
-          {toast}
-        </div>
-      ) : null}
-    </div>
+        {toast ? (
+          <div className="toast" role="status">
+            {toast}
+          </div>
+        ) : null}
+      </div>
+    </ThemeProvider>
   )
 }

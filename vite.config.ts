@@ -50,10 +50,16 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,json,ico,webmanifest}'],
+        // Precache the app shell + the single Vite entry chunk. Lazy icon/markdown
+        // chunks are optional decoration and are not needed for the offline demo.
+        globPatterns: [
+          '**/*.{css,html,svg,png,ico,webmanifest,json}',
+          'assets/index-*.js',
+          'registerSW.js',
+        ],
         navigateFallback: '/personal-ui/index.html',
         cleanupOutdatedCaches: true,
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       },
       devOptions: {
         enabled: false,

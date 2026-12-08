@@ -54,9 +54,11 @@ Each bot publishes a structured feed. Proposed schema:
 
 **https://onezion12344.github.io/personal-ui/**
 
-Static React + Vite PWA on GitHub Pages. Synthetic demo data only: no account, no A1/Tailscale, no real API calls, no real actions. The header carries a `Demo data` badge; `write` actions show the exact payload and then simulate success locally.
+Static React + Vite PWA on GitHub Pages. The attention surface is rendered by the **OpenUI renderer** (`@openuidev/react-lang@1.3.0` + `@openuidev/react-ui@0.20.3`, MIT, from `thesysdev/openui`) from an **OpenUI Lang spec**, not by hand-written card JSX.
 
-Screenshots: [`docs/screenshot-live-phone.png`](docs/screenshot-live-phone.png) (live Pages), [`docs/screenshot-phone-light.png`](docs/screenshot-phone-light.png), [`docs/screenshot-phone-dark.png`](docs/screenshot-phone-dark.png), [`docs/screenshot-approval-card.png`](docs/screenshot-approval-card.png), [`docs/screenshot-write-confirm.png`](docs/screenshot-write-confirm.png), [`docs/screenshot-approval-reject.png`](docs/screenshot-approval-reject.png), [`docs/screenshot-protected.png`](docs/screenshot-protected.png).
+Synthetic demo data only: no account, no A1/Tailscale, no real API calls, no real actions. The header carries a `Demo data` badge and a **查看 spec** control that opens the exact spec string being rendered. `write` actions show the exact payload and then simulate success locally.
+
+Screenshots: [`docs/screenshot-openui-phone-light.png`](docs/screenshot-openui-phone-light.png) (live), [`docs/screenshot-openui-phone-dark.png`](docs/screenshot-openui-phone-dark.png), [`docs/screenshot-openui-spec.png`](docs/screenshot-openui-spec.png), [`docs/screenshot-openui-write-confirm.png`](docs/screenshot-openui-write-confirm.png), [`docs/screenshot-openui-chart-card.png`](docs/screenshot-openui-chart-card.png), [`docs/screenshot-openui-table-card.png`](docs/screenshot-openui-table-card.png). Before the rework: [`docs/screenshot-phone-light.png`](docs/screenshot-phone-light.png).
 
 ## Run locally
 
@@ -66,6 +68,7 @@ npm run dev        # http://localhost:5173/personal-ui/
 npm run typecheck  # tsc --noEmit
 npm run build      # typecheck + static build to dist/
 npm run preview    # http://localhost:4173/personal-ui/
+npm run test:e2e   # Playwright: OpenUI rendering, spec-only change, actions, offline
 npm run icons      # regenerate PWA icons (no image dependencies)
 ```
 
@@ -76,33 +79,49 @@ src/
   types.ts                  typed owner_attention model (item, action, feed)
   data/adapter.ts           loadAttention(); DemoAdapter; LiveAdapter stub
   data/demo.json            16 synthetic fixtures, all five sections
-  registry.tsx              section metadata + action-kind component registry
+  spec/buildSpec.ts         deterministic OpenUI Lang builder: feed -> spec string
+  openui/library.tsx        versioned registry layered on openuiLibrary:
+                            Section, AttentionCard, ImpactBadge, RiskBadge,
+                            Diff, DecisionBlock, ActionButton
+  lib/actions.ts            action key + index for onAction dispatch
   lib/format.ts             zh-CN date/deadline formatting (Asia/Shanghai)
   components/
-    Header.tsx              date, count, refresh, Demo data badge, theme toggle
-    SectionBlock.tsx        one of the five sections
-    AttentionCard.tsx       title, why_now, source, deadline, last_verified, actions
-    actions.tsx             read / write / protected renderers (registry target)
+    Header.tsx              chrome: date, count, refresh, badges, spec link
     Modal.tsx               accessible dialog shell
-    DetailModal.tsx         demo detail view for `read` actions without a link
-    ConfirmWriteModal.tsx   shows the exact payload, then simulates success
+    SpecModal.tsx           read-only view of the exact spec being rendered
+    DetailModal.tsx         chrome: detail view for `read` actions
+    ConfirmWriteModal.tsx   chrome: exact payload, then simulated success
+    decisionViews.tsx       shared decision/diff views used by OpenUI components
+    icons.tsx               app icons
+  App.tsx                   shell only: load feed, build spec, <Renderer>,
+                            ThemeProvider, onAction, modals
+tests/openui.spec.ts        proves OpenUI rendering + spec-only DOM change
+playwright.config.ts
 vite.config.ts              base `/personal-ui/`, PWA manifest + service worker
-.github/workflows/deploy.yml  typecheck + build + deploy to Pages on `main`
+.github/workflows/deploy.yml  typecheck + build + Playwright + Pages deploy
 ```
+
+## How the OpenUI rendering works
+
+- `buildSpec(feed, now)` emits OpenUI Lang: `root = Stack([...])` → five `Section(...)` statements → 16 `AttentionCard(...)` statements, plus `ImpactBadge`, `RiskBadge`, `DecisionBlock`, `Diff`, and `ActionButton` sub-statements. The monthly-report card body uses the built-in `Table`/`Col`; the CI card body uses the built-in `BarChart`/`Series`.
+- `personalUiLibrary = openuiLibrary.extend({ components: { add: [...] } })` registers the Personal UI primitives on top of the prebuilt OpenUI library. `<Renderer response={spec} library={personalUiLibrary} onAction={...} />` renders the whole surface.
+- The React shell has **no card or section JSX**: it loads the feed, builds the spec, provides theme/layout, handles `onAction`, and renders the surrounding chrome (header, spec modal, confirmation/detail modals, footer).
+- **Changing the spec changes the page.** The **查看 spec** control shows the exact string. For automated proof, `window.__PERSONAL_UI__.renderSpec(nextSpec)` re-renders with a modified spec; Playwright replaces one card title in the spec and asserts the DOM changes (see `tests/openui.spec.ts`).
+- `ActionButton` fires a typed `custom` action (`{ actionId, kind }`). The shell resolves `actionId` to the item/action and opens the exact-payload confirmation modal for `write`. `read-link` and `protected-open` are plain anchors; `protected-remind` only stores a local reminder.
 
 **Action rules.** `read` opens a link or an in-app demo detail. `write` opens a confirmation modal that prints the exact `confirm_payload` before simulating the intent; nothing leaves the page. `protected` (money / identity) renders only **打开官方页面** and **设提醒** — there is no execute button.
 
 **Adapter seam.** `loadAttention()` returns an `AttentionFeed`. `DemoAdapter` loads `src/data/demo.json` and re-anchors it to today (whole-day shift for deadlines, exact age for `last_verified`). `LiveAdapter` is an interface-only stub: it throws with a note that live mode requires the A1-hosted Personal OS gateway behind Tailscale.
 
-**PWA.** `vite-plugin-pwa` generates the manifest and Workbox service worker; the demo is installable and opens offline after the first load (precached app shell + fixtures).
+**PWA.** `vite-plugin-pwa` generates the manifest and Workbox service worker; the demo is installable and opens offline after the first load (precached app shell + entry chunk, including the Table/Chart cards).
 
 ## Deploy
 
-Pushing to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm ci` → `npm run typecheck` → `npm run build` → configure Pages → upload the `dist` artifact → deploy. Pages is configured with `build_type=workflow`. Vite `base` is `/personal-ui/`.
+Pushing to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm ci` → `npm run typecheck` → `npm run build` → `npx playwright install --with-deps chromium` → `npm run test:e2e` → configure Pages → upload the `dist` artifact → deploy. Pages is configured with `build_type=workflow`. Vite `base` is `/personal-ui/`.
 
 ## Status
 
 - v0 scope and product decisions: item 310.
-- OpenUI/Matrix/PWA feasibility spike: item 306. v0 uses plain React components; the spike's embeddable renderer (`thesysdev/openui`) is noted as a v1 option, not a v0 dependency.
+- OpenUI/Matrix/PWA feasibility spike: item 306. The demo now uses the spike's embeddable renderer (`thesysdev/openui`) directly; the custom component registry is layered on `openuiLibrary`.
 - This repository is the home of the web app. No secrets, tokens or personal data belong here.
 

@@ -37,6 +37,12 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify the OpenUI surface
+        run: npm run test:e2e
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
