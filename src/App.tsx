@@ -446,6 +446,8 @@ export default function App() {
           current={flow}
           task={task}
           mode={feed.mode}
+          itemCount={feed.items.length}
+          protectedCount={feed.items.filter((item) => item.section === 'protected').length}
           isDark={isDark}
           onTaskChange={setTask}
           onSubmit={submitTask}

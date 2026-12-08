@@ -7,6 +7,8 @@ interface Props {
   current: FlowDefinition
   task: string
   mode: FeedMode
+  itemCount: number
+  protectedCount: number
   isDark: boolean
   onTaskChange: (value: string) => void
   onSubmit: () => void
@@ -25,6 +27,8 @@ export function FlowPicker({
   current,
   task,
   mode,
+  itemCount,
+  protectedCount,
   isDark,
   onTaskChange,
   onSubmit,
@@ -109,7 +113,10 @@ export function FlowPicker({
       </div>
 
       <p className="flow-note">
-        <strong>{current.label}</strong> · {current.description}
+        <strong>{current.label}</strong> ·{' '}
+        {mode === 'live'
+          ? `${itemCount} 件 · ${protectedCount} 件受保护`
+          : current.description}
         <span className="flow-static">
           {mode === 'live'
             ? '实时数据 · 只读 · 不执行写操作'
