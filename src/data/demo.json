@@ -1,0 +1,454 @@
+{
+  "mode": "demo",
+  "generated_at": "2026-12-08T09:00:00+08:00",
+  "owner_label": "演示账号",
+  "items": [
+    {
+      "id": "demo:coo:item-101",
+      "section": "decide",
+      "domain": "coo",
+      "title": "批准「示例项目 A」的第一版范围",
+      "why_now": "工程团队在等这个决定，已阻塞两天；不拍板就无法排期。",
+      "deadline": "2026-12-10T18:00:00+08:00",
+      "impact": "high",
+      "risk": "low",
+      "source": "示例 COO · item demo-101",
+      "last_verified": "2026-12-08T06:00:00+08:00",
+      "detail": "工程提出两个范围选项：A 只做只读聚合与五段渲染；B 同时加入写操作与确认流程。建议先选 A，两周后按使用情况评估 B。",
+      "actions": [
+        {
+          "id": "view",
+          "label": "查看决策详情",
+          "kind": "read"
+        },
+        {
+          "id": "approve",
+          "label": "批准并记录决定",
+          "kind": "write",
+          "confirm_summary": "把这句决定写回示例 item demo-101 的决策字段。",
+          "confirm_payload": {
+            "item": "demo-101",
+            "decision": "approve",
+            "text": "同意第一版范围：只读聚合 + 五段渲染，写操作留到 v1。",
+            "expected_revision": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo:engineering:pr-42",
+      "section": "decide",
+      "domain": "engineering",
+      "title": "确认是否合并「示例 PR #42：离线缓存」",
+      "why_now": "CI 已通过，正在等待 owner 批准；它会阻塞发布分支。",
+      "deadline": "2026-12-08T17:00:00+08:00",
+      "impact": "medium",
+      "risk": "medium",
+      "source": "示例 工程 · PR demo-42",
+      "last_verified": "2026-12-08T08:20:00+08:00",
+      "detail": "该 PR 为演示模式增加离线缓存。已知风险：缓存版本不一致时可能看到旧数据，因此仅在演示数据下启用。",
+      "actions": [
+        {
+          "id": "view",
+          "label": "查看 PR 摘要",
+          "kind": "read"
+        },
+        {
+          "id": "merge",
+          "label": "批准合并",
+          "kind": "write",
+          "confirm_summary": "以 squash 方式合并示例 PR #42，并删除远端分支。",
+          "confirm_payload": {
+            "repo": "demo-app",
+            "pull_request": 42,
+            "action": "merge",
+            "merge_method": "squash",
+            "delete_branch": true,
+            "expected_head_sha": "demo0sha"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo:coo:item-113",
+      "section": "decide",
+      "domain": "coo",
+      "title": "选择下周演示的默认时区",
+      "why_now": "评审在两天后，演示脚本需要固定时区；现在不选会拖到临场决定。",
+      "deadline": "2026-12-09T12:00:00+08:00",
+      "impact": "medium",
+      "risk": "none",
+      "source": "示例 COO · item demo-113",
+      "last_verified": "2026-12-08T04:00:00+08:00",
+      "detail": "演示数据里的时间统一按 Asia/Shanghai 生成。若观众跨时区，建议在演示时说明这一点。",
+      "actions": [
+        {
+          "id": "options",
+          "label": "查看候选时区",
+          "kind": "read"
+        },
+        {
+          "id": "choose",
+          "label": "选择 Asia/Shanghai",
+          "kind": "write",
+          "confirm_summary": "把示例 item demo-113 的 timezone 字段设为 Asia/Shanghai。",
+          "confirm_payload": {
+            "item": "demo-113",
+            "field": "timezone",
+            "value": "Asia/Shanghai",
+            "expected_revision": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo:calendar:assignment-3",
+      "section": "today",
+      "domain": "calendar",
+      "title": "提交「示例课程」第三次作业",
+      "why_now": "今天内截止，尚未提交；逾期会扣 10% 分数。",
+      "deadline": "2026-12-08T18:00:00+08:00",
+      "impact": "high",
+      "risk": "none",
+      "source": "示例 日历 · 学业",
+      "last_verified": "2026-12-08T08:35:00+08:00",
+      "detail": "作业要求：提交一份两页的示例分析，附上数据来源。提交入口在课程官方页面，Personal UI 不会代为提交。",
+      "actions": [
+        {
+          "id": "requirements",
+          "label": "查看作业要求",
+          "kind": "read"
+        },
+        {
+          "id": "mark-done",
+          "label": "标记为已提交",
+          "kind": "write",
+          "confirm_summary": "把示例作业状态改为已提交；仅记录状态，不会上传任何文件。",
+          "confirm_payload": {
+            "course": "demo-course",
+            "assignment": 3,
+            "status": "submitted",
+            "note": "在官方页面手动提交后标记"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo:calendar:team-sync",
+      "section": "today",
+      "domain": "calendar",
+      "title": "参加「示例团队」周会",
+      "why_now": "今天开始，会议室与议程刚刚更新；缺席会错过排期确认。",
+      "deadline": "2026-12-08T15:00:00+08:00",
+      "impact": "medium",
+      "risk": "none",
+      "source": "示例 日历 · 团队同步",
+      "last_verified": "2026-12-08T08:45:00+08:00",
+      "detail": "议程：上周进展、示例项目 A 排期、演示脚本分工。地点：示例会议室 3。",
+      "actions": [
+        {
+          "id": "agenda",
+          "label": "查看议程",
+          "kind": "read"
+        },
+        {
+          "id": "add-calendar",
+          "label": "加入日历",
+          "kind": "write",
+          "confirm_summary": "把这场周会加入示例日历，并设置提前 10 分钟提醒。",
+          "confirm_payload": {
+            "event": "demo-team-sync",
+            "calendar": "demo-calendar",
+            "action": "add",
+            "start": "2026-12-08T15:00:00+08:00",
+            "reminder_minutes": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo:coo:monthly-report",
+      "section": "today",
+      "domain": "coo",
+      "title": "本月进展报告截止",
+      "why_now": "本周内需要初稿；下游会用它生成周报和对外摘要。",
+      "deadline": "2026-12-12T18:00:00+08:00",
+      "impact": "medium",
+      "risk": "low",
+      "source": "示例 COO · 月度报告",
+      "last_verified": "2026-12-07T09:00:00+08:00",
+      "detail": "模板包含：本月完成、阻塞项、下月计划、需要 owner 拍板的事项。",
+      "actions": [
+        {
+          "id": "template",
+          "label": "查看模板",
+          "kind": "read"
+        },
+        {
+          "id": "start",
+          "label": "设为进行中",
+          "kind": "write",
+          "confirm_summary": "把示例月度报告的状态改为进行中，并记录开始时间。",
+          "confirm_payload": {
+            "report": "demo-monthly-2026-12",
+            "status": "in_progress",
+            "started_by": "demo-owner"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo:mail:thread-201",
+      "section": "reply",
+      "domain": "mail",
+      "title": "回复：示例项目 A 的排期确认",
+      "why_now": "合作方在等确认，已过一个工作日；不回复会把启动顺延一周。",
+      "deadline": "2026-12-08T15:00:00+08:00",
+      "impact": "high",
+      "risk": "low",
+      "source": "示例 邮件 · thread demo-201",
+      "last_verified": "2026-12-08T07:00:00+08:00",
+      "detail": "对方确认了预算，只差启动日期。建议回复：按 12 月 15 日启动，本周五前给里程碑。",
+      "actions": [
+        {
+          "id": "thread",
+          "label": "查看邮件线程",
+          "kind": "read"
+        },
+        {
+          "id": "reply",
+          "label": "发送回复",
+          "kind": "write",
+          "confirm_summary": "向示例合作方发送下面这封邮件；演示模式不会真的发出。",
+          "confirm_payload": {
+            "thread": "demo-201",
+            "to": "demo-partner",
+            "subject": "Re: 示例项目 A 排期确认",
+            "body": "确认按 12 月 15 日启动。我们会在本周五前给出里程碑和对接人。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo:community:discussion-88",
+      "section": "reply",
+      "domain": "community",
+      "title": "回复：社区提问「离线模式如何工作？」",
+      "why_now": "提问两天无人回复，提问者在等；它影响示例仓库的首次体验。",
+      "deadline": "2026-12-10T12:00:00+08:00",
+      "impact": "low",
+      "risk": "none",
+      "source": "示例 社区 · discussion demo-88",
+      "last_verified": "2026-12-07T07:00:00+08:00",
+      "detail": "提问者想知道断网后还能不能打开演示。答案是：首次加载后由 service worker 缓存，可离线打开。",
+      "actions": [
+        {
+          "id": "question",
+          "label": "查看提问",
+          "kind": "read"
+        },
+        {
+          "id": "answer",
+          "label": "发布回复",
+          "kind": "write",
+          "confirm_summary": "在示例 discussion demo-88 下发布下面这段回复。",
+          "confirm_payload": {
+            "discussion": "demo-88",
+            "body": "离线模式会缓存最近一次加载的演示数据；首次访问需要联网。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo:mail:thread-207",
+      "section": "reply",
+      "domain": "mail",
+      "title": "回复：合作方关于演示时间的邮件",
+      "why_now": "对方提出两个时间，需要你选一个；拖久了会占用他们的排期。",
+      "deadline": "2026-12-08T21:00:00+08:00",
+      "impact": "medium",
+      "risk": "none",
+      "source": "示例 邮件 · thread demo-207",
+      "last_verified": "2026-12-08T05:00:00+08:00",
+      "detail": "候选时间：周四 10:00 或周五 14:00。对方更倾向周四。",
+      "actions": [
+        {
+          "id": "thread",
+          "label": "查看两个时间",
+          "kind": "read"
+        },
+        {
+          "id": "reply",
+          "label": "确认周四 10:00",
+          "kind": "write",
+          "confirm_summary": "向示例合作方发送确认邮件；演示模式不会真的发出。",
+          "confirm_payload": {
+            "thread": "demo-207",
+            "to": "demo-partner",
+            "subject": "Re: 演示时间",
+            "body": "周四 10:00 可以。我们会提前发送演示链接。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo:engineering:ci-9001",
+      "section": "stuck",
+      "domain": "engineering",
+      "title": "示例 CI 连续失败 3 次",
+      "why_now": "main 分支构建失败，阻塞两个人的合并；最近一次失败在 40 分钟前。",
+      "deadline": "2026-12-08T13:00:00+08:00",
+      "impact": "high",
+      "risk": "low",
+      "source": "示例 工程 · Actions run demo-9001",
+      "last_verified": "2026-12-08T08:20:00+08:00",
+      "detail": "失败步骤：npm run build。日志提示示例依赖存在版本冲突，重试不一定能解决。",
+      "actions": [
+        {
+          "id": "logs",
+          "label": "打开失败日志",
+          "kind": "read",
+          "href": "https://example.com/demo/ci/9001"
+        },
+        {
+          "id": "retry",
+          "label": "重试构建",
+          "kind": "write",
+          "confirm_summary": "在示例 CI 上重新运行 main 分支的构建。",
+          "confirm_payload": {
+            "pipeline": "demo-ci",
+            "run": "demo-9001",
+            "action": "retry",
+            "ref": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo:ops:backup-77",
+      "section": "stuck",
+      "domain": "ops",
+      "title": "示例备份任务未完成",
+      "why_now": "昨晚的示例备份停在 82%，数据可能不完整；下一个窗口在 24 小时后。",
+      "deadline": "2026-12-08T07:00:00+08:00",
+      "impact": "high",
+      "risk": "medium",
+      "source": "示例 运维 · backup demo-77",
+      "last_verified": "2026-12-08T06:00:00+08:00",
+      "detail": "备份对象是示例数据集。重新触发会覆盖同名的未完成快照。",
+      "actions": [
+        {
+          "id": "status",
+          "label": "查看备份状态",
+          "kind": "read"
+        },
+        {
+          "id": "rerun",
+          "label": "重新触发备份",
+          "kind": "write",
+          "confirm_summary": "重新运行示例备份任务，并覆盖未完成的快照。",
+          "confirm_payload": {
+            "job": "demo-backup",
+            "action": "rerun",
+            "target": "demo-dataset",
+            "overwrite_incomplete": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo:engineering:worker-3",
+      "section": "stuck",
+      "domain": "engineering",
+      "title": "示例 worker 卡住超过 6 小时",
+      "why_now": "任务队列积压 12 个作业，worker 无心跳；用户侧表现为更新变慢。",
+      "deadline": null,
+      "impact": "medium",
+      "risk": "medium",
+      "source": "示例 工程 · worker demo-3",
+      "last_verified": "2026-12-08T08:00:00+08:00",
+      "detail": "重启会中断该 worker 上正在执行的两个示例作业，它们会在队列里重排。",
+      "actions": [
+        {
+          "id": "logs",
+          "label": "查看 worker 日志",
+          "kind": "read"
+        },
+        {
+          "id": "restart",
+          "label": "重启 worker",
+          "kind": "write",
+          "confirm_summary": "重启示例 worker demo-3；正在执行的两个作业会重排。",
+          "confirm_payload": {
+            "worker": "demo-worker-3",
+            "action": "restart",
+            "requeue_running": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo:finance:subscription-1",
+      "section": "protected",
+      "domain": "finance",
+      "title": "示例云服务额度将在 5 天后到期",
+      "why_now": "到期后演示环境会暂停；续费需要你在官方控制台完成。",
+      "deadline": "2026-12-13T23:59:59+08:00",
+      "impact": "high",
+      "risk": "high",
+      "source": "示例 财务 · 订阅 demo-sub-1",
+      "last_verified": "2026-12-08T03:00:00+08:00",
+      "detail": "预估费用：示例币 20/月。Personal UI 不会代为下单或支付，也不保存任何支付凭证。",
+      "actions": [
+        {
+          "id": "official",
+          "label": "打开官方页面",
+          "kind": "protected",
+          "official_url": "https://example.com/demo/billing"
+        }
+      ]
+    },
+    {
+      "id": "demo:ops:domain-renewal",
+      "section": "protected",
+      "domain": "ops",
+      "title": "示例域名续费提醒",
+      "why_now": "域名将在 14 天后到期，赎回期费用更高；请在注册商官方页面处理。",
+      "deadline": "2026-12-22T12:00:00+08:00",
+      "impact": "medium",
+      "risk": "high",
+      "source": "示例 运维 · 域名 demo-domain",
+      "last_verified": "2026-12-06T09:00:00+08:00",
+      "detail": "续费属于身份与支付类操作，只能由你在注册商官方页面完成。",
+      "actions": [
+        {
+          "id": "official",
+          "label": "打开官方页面",
+          "kind": "protected",
+          "official_url": "https://example.com/demo/registrar"
+        }
+      ]
+    },
+    {
+      "id": "demo:identity:two-factor",
+      "section": "protected",
+      "domain": "finance",
+      "title": "示例账号安全：开启两步验证",
+      "why_now": "检测到示例账号未开启两步验证；这是身份类操作，只能由你在官方页面完成。",
+      "deadline": null,
+      "impact": "medium",
+      "risk": "high",
+      "source": "示例 身份 · 安全检查",
+      "last_verified": "2026-12-01T09:00:00+08:00",
+      "detail": "Personal UI 不会读取或生成验证码，也不会代为登录。",
+      "actions": [
+        {
+          "id": "official",
+          "label": "打开官方页面",
+          "kind": "protected",
+          "official_url": "https://example.com/demo/security"
+        }
+      ]
+    }
+  ]
+}

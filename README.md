@@ -50,8 +50,59 @@ Each bot publishes a structured feed. Proposed schema:
 - **Live mode**: the same app served from A1 behind Tailscale; data from the Personal OS bots; actions gated by the owning bot.
 - A native shell (Capacitor first, then Compose/SwiftUI if needed) comes after the web surface proves useful.
 
+## Live demo (v0)
+
+**https://onezion12344.github.io/personal-ui/**
+
+Static React + Vite PWA on GitHub Pages. Synthetic demo data only: no account, no A1/Tailscale, no real API calls, no real actions. The header carries a `Demo data` badge; `write` actions show the exact payload and then simulate success locally.
+
+Screenshots: [`docs/screenshot-phone-light.png`](docs/screenshot-phone-light.png), [`docs/screenshot-phone-dark.png`](docs/screenshot-phone-dark.png), [`docs/screenshot-write-confirm.png`](docs/screenshot-write-confirm.png), [`docs/screenshot-protected.png`](docs/screenshot-protected.png).
+
+## Run locally
+
+```sh
+npm ci
+npm run dev        # http://localhost:5173/personal-ui/
+npm run typecheck  # tsc --noEmit
+npm run build      # typecheck + static build to dist/
+npm run preview    # http://localhost:4173/personal-ui/
+npm run icons      # regenerate PWA icons (no image dependencies)
+```
+
+## Architecture
+
+```
+src/
+  types.ts                  typed owner_attention model (item, action, feed)
+  data/adapter.ts           loadAttention(); DemoAdapter; LiveAdapter stub
+  data/demo.json            15 synthetic fixtures, all five sections
+  registry.tsx              section metadata + action-kind component registry
+  lib/format.ts             zh-CN date/deadline formatting (Asia/Shanghai)
+  components/
+    Header.tsx              date, count, refresh, Demo data badge, theme toggle
+    SectionBlock.tsx        one of the five sections
+    AttentionCard.tsx       title, why_now, source, deadline, last_verified, actions
+    actions.tsx             read / write / protected renderers (registry target)
+    Modal.tsx               accessible dialog shell
+    DetailModal.tsx         demo detail view for `read` actions without a link
+    ConfirmWriteModal.tsx   shows the exact payload, then simulates success
+vite.config.ts              base `/personal-ui/`, PWA manifest + service worker
+.github/workflows/deploy.yml  typecheck + build + deploy to Pages on `main`
+```
+
+**Action rules.** `read` opens a link or an in-app demo detail. `write` opens a confirmation modal that prints the exact `confirm_payload` before simulating the intent; nothing leaves the page. `protected` (money / identity) renders only **打开官方页面** and **设提醒** — there is no execute button.
+
+**Adapter seam.** `loadAttention()` returns an `AttentionFeed`. `DemoAdapter` loads `src/data/demo.json` and re-anchors it to today (whole-day shift for deadlines, exact age for `last_verified`). `LiveAdapter` is an interface-only stub: it throws with a note that live mode requires the A1-hosted Personal OS gateway behind Tailscale.
+
+**PWA.** `vite-plugin-pwa` generates the manifest and Workbox service worker; the demo is installable and opens offline after the first load (precached app shell + fixtures).
+
+## Deploy
+
+Pushing to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm ci` → `npm run typecheck` → `npm run build` → configure Pages → upload the `dist` artifact → deploy. Pages is configured with `build_type=workflow`. Vite `base` is `/personal-ui/`.
+
 ## Status
 
 - v0 scope and product decisions: item 310.
-- OpenUI/Matrix/PWA feasibility spike: item 306.
+- OpenUI/Matrix/PWA feasibility spike: item 306. v0 uses plain React components; the spike's embeddable renderer (`thesysdev/openui`) is noted as a v1 option, not a v0 dependency.
 - This repository is the home of the web app. No secrets, tokens or personal data belong here.
+

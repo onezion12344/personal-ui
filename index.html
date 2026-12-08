@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Personal UI — 今天需要我处理什么？</title>
+    <meta
+      name="description"
+      content="Personal OS 的每日注意力面板：汇聚、排序并渲染今天需要你处理的事。当前为演示数据。"
+    />
+    <meta name="theme-color" content="#4f46e5" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Apply a stored explicit theme before first paint to avoid a flash.
+      try {
+        var storedTheme = localStorage.getItem('personal-ui-theme')
+        if (storedTheme === 'light' || storedTheme === 'dark') {
+          document.documentElement.dataset.theme = storedTheme
+        }
+      } catch (error) {}
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/personal-ui/favicon.svg" />
+    <link rel="apple-touch-icon" href="/personal-ui/icons/apple-touch-icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Personal UI" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Personal UI 需要启用 JavaScript。</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
