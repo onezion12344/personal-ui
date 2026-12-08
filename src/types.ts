@@ -53,7 +53,27 @@ export interface AttentionItem {
   /** ISO 8601 timestamp: when the owning bot last verified this item. */
   last_verified: string
   detail?: string
+  /**
+   * Optional context for approval-style items: what changes, on which target,
+   * and what happens on approve vs reject. Rendered before the action buttons.
+   */
+  decision?: DecisionContext
+  /** Optional compact diff / payload preview, shown verbatim on the card. */
+  preview?: string
   actions: AttentionAction[]
+}
+
+export interface DecisionConsequences {
+  approve: string
+  reject: string
+}
+
+export interface DecisionContext {
+  /** The action being approved, e.g. "修改生产配置并发布". */
+  action: string
+  /** What it applies to, e.g. "示例应用 demo-app · 演示环境". */
+  target: string
+  consequences: DecisionConsequences
 }
 
 export interface AttentionFeed {

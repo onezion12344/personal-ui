@@ -56,7 +56,7 @@ Each bot publishes a structured feed. Proposed schema:
 
 Static React + Vite PWA on GitHub Pages. Synthetic demo data only: no account, no A1/Tailscale, no real API calls, no real actions. The header carries a `Demo data` badge; `write` actions show the exact payload and then simulate success locally.
 
-Screenshots: [`docs/screenshot-phone-light.png`](docs/screenshot-phone-light.png), [`docs/screenshot-phone-dark.png`](docs/screenshot-phone-dark.png), [`docs/screenshot-write-confirm.png`](docs/screenshot-write-confirm.png), [`docs/screenshot-protected.png`](docs/screenshot-protected.png).
+Screenshots: [`docs/screenshot-phone-light.png`](docs/screenshot-phone-light.png), [`docs/screenshot-phone-dark.png`](docs/screenshot-phone-dark.png), [`docs/screenshot-approval-card.png`](docs/screenshot-approval-card.png), [`docs/screenshot-write-confirm.png`](docs/screenshot-write-confirm.png), [`docs/screenshot-approval-reject.png`](docs/screenshot-approval-reject.png), [`docs/screenshot-protected.png`](docs/screenshot-protected.png).
 
 ## Run locally
 
@@ -75,7 +75,7 @@ npm run icons      # regenerate PWA icons (no image dependencies)
 src/
   types.ts                  typed owner_attention model (item, action, feed)
   data/adapter.ts           loadAttention(); DemoAdapter; LiveAdapter stub
-  data/demo.json            15 synthetic fixtures, all five sections
+  data/demo.json            16 synthetic fixtures, all five sections
   registry.tsx              section metadata + action-kind component registry
   lib/format.ts             zh-CN date/deadline formatting (Asia/Shanghai)
   components/

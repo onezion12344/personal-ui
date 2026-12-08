@@ -4,6 +4,64 @@
   "owner_label": "演示账号",
   "items": [
     {
+      "id": "demo:coo:approval-501",
+      "section": "decide",
+      "domain": "coo",
+      "title": "批准「示例应用」生产配置变更",
+      "why_now": "发布窗口今晚关闭；不处理就要顺延到下周，演示环境会继续使用旧配置。",
+      "deadline": "2026-12-08T20:00:00+08:00",
+      "impact": "high",
+      "risk": "medium",
+      "source": "示例 COO · approval demo-501",
+      "last_verified": "2026-12-08T08:55:00+08:00",
+      "detail": "变更只影响示例应用的演示环境：关闭旧开关并调整上限。批准后由负责的 bot 执行；拒绝则保留现状并记录原因。",
+      "decision": {
+        "action": "修改生产配置并发布",
+        "target": "示例应用 demo-app · 演示环境",
+        "consequences": {
+          "approve": "今晚生效：关闭旧开关，上限调整为 16；发布后可在下一个窗口回滚。",
+          "reject": "保持现状；演示继续使用旧配置，需要下周重新申请发布窗口。"
+        }
+      },
+      "preview": "- feature.legacy_panel = true\n+ feature.legacy_panel = false\n- attention.max_items = 15\n+ attention.max_items = 16",
+      "actions": [
+        {
+          "id": "view",
+          "label": "查看完整变更",
+          "kind": "read"
+        },
+        {
+          "id": "approve",
+          "label": "批准并发布",
+          "kind": "write",
+          "confirm_summary": "批准后，负责的 bot 会把下面的配置写入示例演示环境并发布。",
+          "confirm_payload": {
+            "approval": "demo-501",
+            "decision": "approve",
+            "target": "demo-app/demo",
+            "changes": {
+              "feature.legacy_panel": false,
+              "attention.max_items": 16
+            },
+            "expected_revision": 7
+          }
+        },
+        {
+          "id": "reject",
+          "label": "拒绝并说明",
+          "kind": "write",
+          "confirm_summary": "拒绝这次变更，并把原因记录回示例 approval demo-501。",
+          "confirm_payload": {
+            "approval": "demo-501",
+            "decision": "reject",
+            "target": "demo-app/demo",
+            "reason": "示例：本周不调整演示配置",
+            "expected_revision": 7
+          }
+        }
+      ]
+    },
+    {
       "id": "demo:coo:item-101",
       "section": "decide",
       "domain": "coo",

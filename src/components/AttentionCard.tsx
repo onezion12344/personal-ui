@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { AttentionAction, AttentionItem } from '../types'
 import { SECTION_META } from '../registry'
 import { ACTION_COMPONENTS } from '../components/actions'
+import { DecisionBlock } from './DecisionBlock'
 import { formatDeadline, formatRelative, domainLabel, IMPACT_LABEL, RISK_LABEL, isOverdue } from '../lib/format'
 
 interface Props {
@@ -43,6 +44,8 @@ export function AttentionCard({ item, now, done, reminded, onRead, onWrite, onRe
         <span className="card-why-label">为什么现在</span>
         {item.why_now}
       </p>
+
+      <DecisionBlock item={item} />
 
       <dl className="card-meta">
         <div className="meta-row">

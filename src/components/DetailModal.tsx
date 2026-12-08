@@ -1,6 +1,7 @@
 import type { AttentionAction, AttentionItem } from '../types'
 import { ACTION_COMPONENTS } from './actions'
 import { Modal } from './Modal'
+import { DecisionBlock } from './DecisionBlock'
 import { actionKey } from './AttentionCard'
 import { domainLabel, formatDeadline, formatRelative, IMPACT_LABEL, RISK_LABEL } from '../lib/format'
 
@@ -32,6 +33,8 @@ export function DetailModal({ item, now, done, reminded, onClose, onRead, onWrit
       </p>
 
       {item.detail ? <p className="detail-text">{item.detail}</p> : null}
+
+      <DecisionBlock item={item} />
 
       <dl className="detail-meta">
         <div>
