@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Personal UI · shadcn/ui 实验页</title>
+    <meta
+      name="description"
+      content="Personal UI 的 shadcn/ui 实验页面：侧边栏、命令面板、抽屉、图表与演示数据。"
+    />
+    <meta name="theme-color" content="#18181b" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Apply the stored experiment theme before first paint to avoid a flash.
+      try {
+        var storedTheme = localStorage.getItem('personal-ui-theme')
+        var prefersDark =
+          window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        var isDark = storedTheme === 'dark' || (storedTheme !== 'light' && prefersDark)
+        document.documentElement.classList.toggle('dark', isDark)
+        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+      } catch (error) {}
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/personal-ui/favicon.svg" />
+    <link rel="apple-touch-icon" href="/personal-ui/icons/apple-touch-icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Personal UI 实验页" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Personal UI 实验页需要启用 JavaScript。</noscript>
+    <script type="module" src="/src/experiment/main.tsx"></script>
+  </body>
+</html>

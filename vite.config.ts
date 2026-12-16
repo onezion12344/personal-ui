@@ -2,12 +2,19 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const page = (path: string) => new URL(path, import.meta.url).pathname
+
 // GitHub Pages project site: https://<owner>.github.io/personal-ui/
 // `base` must match so asset URLs resolve on Pages.
 const base = '/personal-ui/'
 
 export default defineConfig({
   base,
+  resolve: {
+    alias: {
+      '@': new URL('./src', import.meta.url).pathname,
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -54,7 +61,9 @@ export default defineConfig({
         // chunks are optional decoration and are not needed for the offline demo.
         globPatterns: [
           '**/*.{css,html,svg,png,ico,webmanifest,json}',
+          'assets/main-*.js',
           'assets/index-*.js',
+          'assets/experiment-*.js',
           'registerSW.js',
         ],
         navigateFallback: '/personal-ui/index.html',
@@ -69,5 +78,11 @@ export default defineConfig({
   build: {
     target: 'es2020',
     sourcemap: false,
+    rollupOptions: {
+      input: {
+        main: page('./index.html'),
+        experiment: page('./experiment/index.html'),
+      },
+    },
   },
 })

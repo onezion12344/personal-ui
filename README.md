@@ -12,6 +12,16 @@ Static PWA on GitHub Pages. Synthetic data only: no account, no A1/Tailscale, no
 
 Screenshots: [`docs/screenshot-flow-triage.png`](docs/screenshot-flow-triage.png), [`docs/screenshot-flow-triage-board.png`](docs/screenshot-flow-triage-board.png), [`docs/screenshot-flow-approval.png`](docs/screenshot-flow-approval.png), [`docs/screenshot-flow-reply.png`](docs/screenshot-flow-reply.png), [`docs/screenshot-flow-approval-confirm.png`](docs/screenshot-flow-approval-confirm.png), [`docs/screenshot-flow-reply-confirm.png`](docs/screenshot-flow-reply-confirm.png), [`docs/screenshot-flow-spec.png`](docs/screenshot-flow-spec.png), [`docs/screenshot-flow-dark.png`](docs/screenshot-flow-dark.png), [`docs/screenshot-flow-desktop.png`](docs/screenshot-flow-desktop.png).
 
+
+## shadcn/ui experiment page (separate entry)
+
+An isolated experiment rebuilds the demo surface with the **shadcn/ui** component system (React + Tailwind + Radix, `components.json`, `src/experiment/components/ui/*`, CSS-variable theme tokens, light/dark). It lives in its own Vite entry and route so the main OpenUI demo above is untouched:
+
+- Route: `/personal-ui/experiment/` (built from `experiment/index.html` → `src/experiment/`)
+- Local: `npm run build && npm run preview`, then open `http://127.0.0.1:4173/personal-ui/experiment/`
+- Preview screenshots: `docs/experiment-{desktop,phone}-{light,dark}-{today,inbox,calendar,agents,settings}.png` plus command palette, item sheet and mobile navigation captures.
+- Status: experiment only, previewed locally — not deployed to the main Pages site without owner approval.
+
 ## The three flows
 
 | Flow | Page structure (chosen by the spec) |
