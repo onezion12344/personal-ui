@@ -92,6 +92,7 @@ test('command palette navigates and toggles theme', async ({ page }) => {
   await page.getByTestId('theme-toggle').click()
   await page.getByRole('menuitem', { name: '深色' }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
+  await expect(page.getByRole('menuitem', { name: '深色' })).toHaveCount(0)
   await page.getByTestId('theme-toggle').click()
   await page.getByRole('menuitem', { name: '浅色' }).click()
   await expect(page.locator('html')).not.toHaveClass(/dark/)
